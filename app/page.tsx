@@ -10,6 +10,19 @@ import { GlassCard } from "@/components/glass-card";
 
 import { ChromeRibbon } from "@/components/chrome-ribbon";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Ready for Real — Launch Readiness Check for AI-Built Apps",
+    description: "Run a free, evidence-based launch readiness check for your AI-built app or website.",
+    url: "/",
+    type: "website",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Ready for Real launch readiness check" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
+};
 
 const checks = [
   ["Clarity", "Offer, audience, headline, and the first action", "Can a new visitor tell what the product does and why it matters?"],

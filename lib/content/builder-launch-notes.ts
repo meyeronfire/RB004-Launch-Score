@@ -1,0 +1,45 @@
+export const builderLaunchNotes = {
+  lovable: {
+    issue: "When a Lovable project is connected to Supabase, the browser app and the database permissions are separate parts of the launch. A polished page does not show whether each table is protected for the intended users.",
+    check: "Confirm the published project uses the intended Supabase project. For each exposed table, inspect row-level security policies and test access as signed-out and ordinary users.",
+    question: "Does the public preview prove my data rules are safe?",
+    answer: "No. Verify the Supabase policies and API access directly; a visual preview cannot establish database authorization.",
+    source: { label: "Lovable documentation", url: "https://docs.lovable.dev/" },
+  },
+  bolt: {
+    issue: "Bolt can bring database, hosting, domains, user management, authentication, and secrets into one project workflow. That makes it easy to overlook which settings belong to the published project.",
+    check: "Open the published project settings and confirm the database, domain, authentication behavior, and secrets match the production app you intend to operate.",
+    question: "Can I verify the live app from its Bolt preview?",
+    answer: "Use the published URL for the launch check. Bolt distinguishes the build/preview workflow from its published hosting and project controls.",
+    source: { label: "Bolt: Introduction and Bolt Cloud", url: "https://support.bolt.new/building/intro-bolt" },
+  },
+  cursor: {
+    issue: "Cursor edits a codebase, so generated changes can touch files beyond the screen being built. A page that looks right in preview does not show whether the change is tested or included in the production branch.",
+    check: "Review the complete diff, run the project's checks, and verify the same commit is deployed. Confirm required environment variables exist in the deployment environment without exposing secret values.",
+    question: "Does a Cursor preview confirm the production release?",
+    answer: "No. Treat the edited code and the deployed app as separate checkpoints: review the diff, run checks, then smoke-test the deployed URL.",
+    source: { label: "Cursor documentation", url: "https://docs.cursor.com/" },
+  },
+  replit: {
+    issue: "Replit offers multiple deployment types, including static and server-backed deployments. Choosing a type that does not match the app's runtime can make a working workspace behave differently after publishing.",
+    check: "Confirm the deployment type fits the app, then review the published app's build/run commands, deployment secrets, domain, logs, and signed-out behavior.",
+    question: "Are workspace secrets automatically enough for a deployment?",
+    answer: "Check the published deployment's own secret settings and logs; Replit documents deployment configuration separately from the workspace.",
+    source: { label: "Replit deployment documentation", url: "https://docs.replit.com/cloud-services/deployments" },
+  },
+  v0: {
+    issue: "A v0 preview is not the same thing as the published Vercel project. Project selection, visibility, domain, and environment settings determine what people can reach after publishing.",
+    check: "Open the linked Vercel project and confirm the production deployment, access visibility, domain, and required environment variables. Test the live URL signed out.",
+    question: "Does seeing my page in v0 mean it is public?",
+    answer: "No. Publish the project and check its deployed URL and access settings; Vercel documents v0 publishing as a deployment step.",
+    source: { label: "Vercel Academy: Publish a v0 project", url: "https://vercel.com/academy/v0-foundations/publish-and-customize-your-domain" },
+  },
+  base44: {
+    issue: "Base44 provides app data entities and describes row-level security, security scans, and secrets management. Each app still needs its own access rules checked against the data it stores.",
+    check: "Review entity and field access for every role, test cross-user access with separate accounts, inspect the platform's security scan results, and confirm secrets are not exposed in public pages.",
+    question: "Does a built-in security scan certify my app?",
+    answer: "No. Base44 describes a scanner as one security feature; verify the app's actual access behavior and complete the owner checks for your use case.",
+    source: { label: "Base44 platform security", url: "https://base44.com/resources/security" },
+    reviewNote: "The Base44 security page is vendor-authored. Confirm exact control names and availability in your workspace before treating them as universal.",
+  },
+} as const;
