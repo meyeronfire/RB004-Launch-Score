@@ -80,6 +80,26 @@ describe("content review model response validation", () => {
     warning.mockRestore();
   });
 
+  it("preserves valid findings when the bounded corrective request times out", async () => {
+    const malformedFinding = { ...validFinding, severity: "urgent" };
+    mockCall
+      .mockResolvedValueOnce({ text: response([validFinding, malformedFinding]), inputTokens: 50, outputTokens: 100 })
+      .mockRejectedValueOnce(new Error("network timeout with PRIVATE PAGE TEXT"));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const result = await reviewContent(input);
+
+    expect(mockCall).toHaveBeenCalledTimes(2);
+    expect(result.reviewed).toBe(false);
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0].evidence).toBe("Start a free trial");
+    expect(result.copyDrafts.headlines).toHaveLength(3);
+    expect(result.usage).toMatchObject({ inputTokens: 50, outputTokens: 100 });
+    expect(warning).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(warning.mock.calls)).not.toContain("network timeout");
+    warning.mockRestore();
+  });
+
   it("rejects evidence that is not an exact quote from visible page text", async () => {
     mockCall
       .mockResolvedValueOnce({ text: response([{ ...validFinding, evidence: "a quote not on the page" }]), inputTokens: 10, outputTokens: 20 })
