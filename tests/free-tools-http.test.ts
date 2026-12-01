@@ -48,6 +48,19 @@ describe("Scoped HTTP evidence with controlled transport", () => {
     const rows = await inspectPublicTool("sitemap-checker", domain);
     expect(rows).toContainEqual(expect.objectContaining({ label: "Entries found", value: "1" }));
   });
+  it("follows a bounded web manifest to inspect declared favicon assets", async () => {
+    fetchMock.mockImplementation(async target => {
+      const url = new URL(target);
+      if (url.pathname === "/robots.txt") return fixture(target, 200, "User-agent: *\nDisallow:", "text/plain");
+      if (url.pathname === "/") return fixture(target, 200, '<head><link rel="manifest" href="/site.webmanifest"></head><h1>Launch</h1>');
+      if (url.pathname === "/site.webmanifest") return fixture(target, 200, JSON.stringify({ icons: [{ src: "/icons/app.svg", sizes: "any", type: "image/svg+xml" }] }), "application/manifest+json");
+      if (url.pathname === "/icons/app.svg") return fixture(target, 200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>', "image/svg+xml");
+      return fixture(target, 404, "Not found", "text/plain");
+    });
+    const rows = await inspectPublicTool("favicon-checker", domain);
+    expect(rows).toContainEqual(expect.objectContaining({ label: "Web manifest icons", value: "1 icon source(s) in the inspected sample" }));
+    expect(rows).toContainEqual(expect.objectContaining({ label: "Image evidence", value: expect.stringContaining("/icons/app.svg · SVG") }));
+  });
   it("reports missing certificate details as unavailable", async () => {
     const rows = await inspectPublicTool("ssl-certificate-checker", domain);
     expect(rows).toContainEqual(expect.objectContaining({ label: "Certificate inspection", value: expect.stringContaining("unavailable") }));
