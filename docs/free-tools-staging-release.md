@@ -39,3 +39,13 @@ PR #8 is open and draft at `33380e36` and GitHub reports merge conflicts with ma
 | Provenance and evidence | Versioned engine findings, timestamps, redacted affected URLs, stable fingerprints and per-engine coverage | Add backwards-compatible report fields and run scoring/deduplication regressions before changing the full scanner |
 
 [PR #8](https://github.com/meyeronfire/RB004-Launch-Score/pull/8) · [Worker CI run](https://github.com/meyeronfire/RB004-Launch-Score/actions/runs/45800537196/job/139842289421)
+
+
+## Release 1 acceptance results
+
+- Draft PR: https://github.com/meyeronfire/RB004-Launch-Score/pull/11. Verified preview of runtime commit d7bb4a9: https://rb004-gxmf3ckei-monetenmeyer-8586s-projects.vercel.app/tools
+- Hosted Preview: hub and generator returned 200 with production canonicals and noindex. The sitemap listed all six local tools. The unfinished SEO Checker and remote tool API returned 404.
+- A local production-mode build served the hub and six tools with index, follow and self-canonicals. Desktop and mobile Chrome exercised the CTA, scan request payload and per-scan attribution against a fixture.
+- Full regression suite passed 171/171 before the new purchase replay assertion. The final targeted payment and tool suites passed 23/23, and final TypeScript passed. A final repeat of all tests with loopback permission could not start because automatic approval review reached its usage limit.
+- The current live app completed an actual full scan of readyforreal.dev/tools and scored 80/100. The report marked its content review incomplete and did not offer paid checkout. The live smoke therefore verifies the existing scan pipeline, while the actual checkout and verified conversion still require a sandbox. No real payment was initiated.
+- Checkout fixtures verified the configured USD 12 price, originating-tool Stripe metadata, sanitized attribution and one purchase on replay. The remaining production commercial issue is to establish why the live model review failed to provide a purchasable plan.
