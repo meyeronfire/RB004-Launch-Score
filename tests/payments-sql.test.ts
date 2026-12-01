@@ -15,6 +15,7 @@ vi.mock("../lib/store", () => ({
 }));
 vi.mock("stripe", () => ({ default: class { prices = { retrieve: mocks.retrievePrice }; checkout = { sessions: { create: mocks.create } }; } }));
 import { activatePurchase, activateRefund, consumePaidRescan, decryptClaimToken, deliverClaimEmail, getPaidReport, makeCheckout, readAccessCookie, readAccessCookies, requestClaimEmail, verifyClaimToken, verifyPaidRescanToken } from "../lib/payments";
+import { readScanAttribution } from "../lib/analytics-client";
 import { enqueuePaidPrompt } from "../lib/paid-prompt";
 
 const scanId = "11111111-1111-4111-8111-111111111111";
@@ -59,7 +60,7 @@ beforeEach(async () => {
   vi.stubEnv("RESEND_FROM_EMAIL", "reports@example.test");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
   mocks.retrievePrice.mockReset().mockResolvedValue({ active: true, type: "one_time", currency: "usd", unit_amount: 1200 });
-  mocks.create.mockReset().mockImplementation(async (params: Stripe.Checkout.SessionCreateParams) => ({ ...paid(`cs_${mocks.create.mock.calls.length}`, params.metadata?.checkoutAttemptId as string), url: "https://checkout.stripe.test/local" }));
+  mocks.create.mockReset().mockImplementation(async (params: Stripe.Checkout.SessionCreateParams) => ({ ...paid(`cs_${mocks.create.mock.calls.length}`, params.metadata?.checkoutAttemptId as string), metadata: params.metadata, url: "https://checkout.stripe.test/local" }));
 });
 afterAll(async () => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); await db.close(); });
 
@@ -290,4 +291,17 @@ describe("paid report transactions on PostgreSQL", () => {
     expect((await db.query("SELECT status,token_ciphertext FROM report_email_outbox")).rows).toEqual([{ status: "sent", token_ciphertext: "" }]);
     log.mockRestore();
   });
+});
+
+it("carries a registered tool through the $12 checkout and persists a replayed purchase once", async () => {
+  const attribution = readScanAttribution({ path: "/tools/meta-tag-generator", campaign: "ignored" });
+  const { session } = await makeCheckout(scanId, attribution);
+  const input = mocks.create.mock.calls[0][0] as Stripe.Checkout.SessionCreateParams;
+  expect(input.line_items).toEqual([{ quantity: 1, price: "price_test_launch_plan" }]);
+  expect(input.metadata).toMatchObject({ sourcePath: "/tools/meta-tag-generator", utmSource: "free_tools" });
+  expect(input.metadata).not.toHaveProperty("utmCampaign");
+  const completed = event("evt_tool_purchase");
+  expect(await activatePurchase(completed, session)).toBe(true);
+  expect(await activatePurchase(completed, session)).toBe(false);
+  expect(await counts("purchases")).toBe(1);
 });

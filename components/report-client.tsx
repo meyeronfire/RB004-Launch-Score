@@ -1,5 +1,7 @@
 "use client";
 
+import { toolBySlug } from "@/lib/tools/registry";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -102,6 +104,9 @@ export function ReportClient({ initial }: { initial: FreeReport }) {
       if (sessionStorage.getItem(key)) {
         sessionStorage.removeItem(key);
         track("scan_done", { score: scan.score });
+        const attribution = JSON.parse(sessionStorage.getItem(`rb004-attribution:${id}`) ?? "null");
+        const tool = typeof attribution?.path === "string" && attribution.path.startsWith("/tools/") ? toolBySlug(attribution.path.slice(7)) : undefined;
+        if (tool) track("full_scan_completed_from_tool", { tool_slug: tool.slug, category: tool.category, tier: tool.mode });
       }
     } catch { /* Optional analytics must not affect report access. */ }
   }, [completed, id, scan.score]);

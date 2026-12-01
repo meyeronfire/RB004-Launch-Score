@@ -51,7 +51,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <ChromeRibbon className="chrome-ribbon--stage" />
       <header className="wrap masthead">
         <Link className="brand" href="https://regularbasis.studio"><Image className="brand-icon" src="/r4r-logo.jpg" alt="" width={40} height={40} priority /><span className="brand-name">Ready for Real<span className="brand-dot">.</span></span><span className="brand-sub">Launch Readiness</span></Link>
-        <span className="mast-meta">A REGULAR BASIS RELEASE · BERLIN</span>
+        <nav aria-label="Site navigation"><Link href="/tools" className="tool-nav-link">Free tools</Link></nav>
       </header>
       <section className="wrap hero" aria-labelledby="hero-title">
         <div className="hero-content">
