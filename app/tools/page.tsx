@@ -1,5 +1,18 @@
+import { ToolsDirectory } from "@/components/tools-directory";
+import { publishedTools } from "@/lib/tools/registry";
 import type {Metadata} from "next";import Link from "next/link";
 import {ScoreEstimator} from "@/components/score-estimator";
 import {ChecklistGenerator} from "@/components/checklist-generator";
-export const metadata:Metadata={title:"Free Launch Tools | Ready for Real",description:"Free practical tools for preparing an AI-built app for real users.",alternates:{canonical:"/tools"},openGraph:{title:"Free Launch Tools | Ready for Real",description:"Free practical tools for preparing an AI-built app for real users.",url:"/tools",type:"website",images:[{url:"/opengraph-image",width:1200,height:630,alt:"Ready for Real launch readiness check"}]},twitter:{card:"summary_large_image",title:"Free Launch Tools | Ready for Real",images:["/opengraph-image"]}};
-export default function Tools(){return <main className="wrap editorial" style={{paddingTop:"3rem"}}><p className="mono">FREE TOOLS</p><h1>Useful checks before launch.</h1><article><h2><Link href="/checklists">Interactive launch checklist →</Link></h2><p>Track security, SEO, deployment, and UX tasks in your browser without creating an account.</p></article><article><h2><Link href="/">Public launch readiness scan →</Link></h2><p>Review page-level evidence from your public URL, including visible technical, trust, and search signals.</p></article><article><h2><Link href="/methodology">Understand scan results →</Link></h2><p>Learn what the automated review verifies and what needs an owner or qualified security professional.</p></article><ScoreEstimator/><ChecklistGenerator/></main>}
+export const metadata:Metadata={title:"Free Launch Tools | Ready for Real",description:"Free practical tools for preparing an AI-built app for real users.",alternates:{canonical:"/tools"},robots:{index:process.env.VERCEL_ENV!=="preview",follow:true},openGraph:{title:"Free Launch Tools | Ready for Real",description:"Free practical tools for preparing an AI-built app for real users.",url:"/tools",type:"website",images:[{url:"/opengraph-image",width:1200,height:630,alt:"Ready for Real launch readiness check"}]},twitter:{card:"summary_large_image",title:"Free Launch Tools | Ready for Real",images:["/opengraph-image"]}};
+export default function Tools() {
+  return <main className="wrap tool-page">
+    <nav aria-label="Breadcrumb"><Link href="/">Home</Link> / <span aria-current="page">Free tools</span></nav>
+    <header className="tool-heading"><h1>Free tools for a better launch.</h1><p>Build your launch checklist, generate page metadata, and validate JSON in your browser.</p></header>
+    <ToolsDirectory tools={publishedTools()} />
+    <section className="tool-context"><h2>Prepare the whole launch</h2><ul>
+      <li><Link href="/checklists">Launch checklist library</Link></li>
+      <li><Link href="/">Public launch readiness scan</Link></li>
+      <li><Link href="/methodology">How Ready for Real measures readiness</Link></li>
+    </ul><ScoreEstimator /><ChecklistGenerator /></section>
+  </main>;
+}

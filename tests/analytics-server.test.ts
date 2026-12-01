@@ -27,3 +27,11 @@ describe("optional server purchase analytics", () => {
     await expect(trackPurchased()).resolves.toBeUndefined();
   });
 });
+
+it("attributes a verified tool purchase using registry properties only", async () => {
+  vi.stubEnv("NEXT_PUBLIC_PLAUSIBLE_DOMAIN", "launch.example.test");
+  await trackPurchased({ sourcePath: "/tools/json-formatter", utmCampaign: "PRIVATE", email: "private@example.test" });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const event = JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string);
+  expect(event.props).toEqual({ price_usd: 12, tool_slug: "json-formatter", category: "utilities", tier: "local", utm_source: "free_tools" });
+});
