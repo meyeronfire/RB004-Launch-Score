@@ -1875,7 +1875,7 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 
 - The six local pages can be exercised without production services.
 - Remote preview requires `FREE_TOOLS_HTTP_ENABLED=1`, a trusted client-IP header and a staging PostgreSQL instance for hosted rate limits. Leave the flag unset on production. No schema migration was introduced.
-- Current HTTP gaps: no remote image previews/dimensions, favicon asset validation, canonical destination check, rendered conversion or accessibility evidence, and no global distributed limit. The sitemap tool checks at most 500 entries locally and follows no nested indexes.
+- Current HTTP gaps: hosted security/rate-limit verification is still pending. The implementation now includes bounded raster previews/dimensions, manifest-declared favicon inspection, canonical destination status, and a shared PostgreSQL admission path, but these have not passed hosted staging verification. Rendered conversion/accessibility evidence remains unavailable in the HTTP-only checker set. The sitemap tool checks at most 500 entries and does not follow nested indexes.
 - Cost: local computation adds no tool-run server usage. HTTP cost is unmeasured and depends on requests, duration and PostgreSQL rate-limit traffic. No new provider spend is configured.
 
 ### Verification on 1 December 2026
