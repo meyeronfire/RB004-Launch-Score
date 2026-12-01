@@ -681,7 +681,7 @@ Do not claim every discovered URL was checked unless it actually was.
 
 ## 18. WEBSITE LAUNCH CHECKLIST
 
-Status: Implemented
+Status: Tested
 
 Thirteen interactive tasks, local progress, reset, print and Markdown export.
 
@@ -763,7 +763,7 @@ If subjective design analysis is unavailable, clearly describe the scope as tech
 
 ## 20. ROBOTS.TXT GENERATOR
 
-Status: Implemented
+Status: Tested
 
 Local multi-group generator, URL/path validation, copy and download.
 
@@ -830,7 +830,7 @@ Run locally.
 
 ## 22. SCHEMA MARKUP GENERATOR
 
-Status: Implemented
+Status: Tested
 
 Eight schema types, breadcrumb items, author field, validation, escaped JSON-LD script generation, copy and download. Rich-result eligibility is not inferred.
 
@@ -1016,7 +1016,7 @@ Make your website technically ready for search engines, AI discovery and real us
 
 ## 28. LLMS.TXT GENERATOR
 
-Status: Implemented
+Status: Tested
 
 Local Markdown generator uses the documented llms.txt structure with named sections, copy and download.
 
@@ -1046,7 +1046,7 @@ Run locally.
 
 ## 29. JSON FORMATTER & VALIDATOR
 
-Status: Implemented
+Status: Tested
 
 Local JSON validation, indentation, minification, copy and download.
 
@@ -1877,3 +1877,13 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 - Remote preview requires `FREE_TOOLS_HTTP_ENABLED=1`, a trusted client-IP header and a staging PostgreSQL instance for hosted rate limits. Leave the flag unset on production. No schema migration was introduced.
 - Current HTTP gaps: no remote image previews/dimensions, favicon asset validation, canonical destination check, rendered conversion or accessibility evidence, and no global distributed limit. The sitemap tool checks at most 500 entries locally and follows no nested indexes.
 - Cost: local computation adds no tool-run server usage. HTTP cost is unmeasured and depends on requests, duration and PostgreSQL rate-limit traffic. No new provider spend is configured.
+
+### Verification on 1 December 2026
+
+- Preview: https://rb004-r32w0eec4-monetenmeyer-8586s-projects.vercel.app/tools
+- Runtime revision: `1e51c724ab8bccae9269e16f61ab87a353b0547d`, based on production main `a2a9caf78a9d970b32d5d7a5a6764df17ef43271`. Earlier uncommitted scanner, admin and hero-image changes were excluded.
+- Production build and TypeScript passed. Full regression suite passed 179/179 once the six loopback fixtures could bind. Twelve new tests cover registry, local generation, URL admission, parsing, XML DTD rejection, in-flight deduplication and cache response labels.
+- Hosted response checks: directory, JSON formatter, checklist and sitemap returned HTTP 200. Preview returned `X-Robots-Tag: noindex`. Directory and checked tool pages use production canonicals. The unimplemented speed route returned HTTP 404. 
+- Local Chrome: directory live search, JSON formatting and error output, clipboard copy, download filename, checklist persistence/reset, and 390px mobile overflow check passed. Screenshots: free-tools-desktop.png and free-tools-mobile.png in the session visualization directory.
+- Six local routes in the sitemap: website-launch-checklist, robots-txt-generator, meta-tag-generator, schema-markup-generator, llms-txt-generator and json-formatter. No tool-result pages are generated.
+- Remaining release work: validate remote egress and global admission against staging infrastructure; finish HTTP feature gaps; implement scoped speed/link/SSL/accessibility tools; verify consent, full scan and payment attribution end to end; connect authenticated Search Console and Leo feeds. No production deployment or real payment was triggered.
