@@ -1897,3 +1897,11 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 - Verified Vercel environment assignments: DATABASE_URL, RATE_LIMIT_SALT, PAGESPEED_API_KEY and the Stripe secret, price and webhook settings are production-only. None are configured for this preview branch. Keep HTTP and speed disabled in hosted preview until staging counterparts exist. No production secret or infrastructure was reused.
 - Costs: no new subscriptions or unit cost assumption. Local computation produces no requests for generating the result. A fresh HTTP check has at most 60 shared transport attempts, 4 robots origins, an 11-second deadline and bounded payloads. Hosted billing and provider latency require measurement. The speed path consumes up to one provider request per fresh admitted run.
 - Leo contract remains available above. Search Console/Leo credentials, authenticated collector and verified tool aggregate rollups remain pending.
+
+### Continuation verification on 1 December 2026
+
+- Hosted preview for e9a77cd: https://rb004-o7bj6lrri-monetenmeyer-8586s-projects.vercel.app/tools
+- Vercel build READY. Hub, Meta Tag Generator and sitemap returned HTTP 200 with preview noindex. The hub and generator use production canonicals. The sitemap lists exactly six tool landing pages. SEO and Speed routes returned 404 while remote execution is disabled.
+- Full regression suite: 186/186 passed, including controlled transport, parser, cache, PageSpeed parsing and verified purchase telemetry tests. TypeScript passed.
+- The Meta Tag Generator was run locally in Chrome at 1440px and 390px. Keyboard submission, metadata generation and decoded local image preview passed without horizontal overflow. Screenshots: free-tools-meta-desktop.png and free-tools-meta-mobile.png in the session visualization directory.
+- This hosted smoke check covers published HTML and gates. It does not verify remote execution, the Linux axe-core worker, the full scan handoff with an actual scan, a Stripe test purchase or production deployment.
