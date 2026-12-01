@@ -2,7 +2,7 @@
 
 ## Release boundary
 
-Release 1 is the hub and six browser-only tools, tool attribution and the existing full-scan CTA. It contains no scoped remote API, transport changes, worker changes, Stripe changes or database migration. Release 2 stays on `codex/free-tools-growth-preview` and requires hosted verification before public enablement. Do not merge either release into production until approved.
+Release 1 is the hub and six browser-only tools, tool attribution and the existing full-scan CTA. It contains no scoped remote API, transport changes, worker changes, Stripe changes or database migration. Release 1 was merged and deployed with the owner's explicit approval; see the live verification at the end of `docs/free-tools-growth-engine.md`. Release 2 stays on `codex/free-tools-growth-preview`, with remote tools disabled, and requires hosted verification plus separate approval before production.
 
 ## Current staging inventory
 
