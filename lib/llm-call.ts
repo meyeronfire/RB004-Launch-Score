@@ -1,11 +1,14 @@
 // Shared LLM JSON call supporting OpenAI-compatible chat endpoints and the
 // native Google Gemini generateContent API (required for inline base64 images).
 // Retries transient 429/5xx responses and walks a fallback model list.
-export async function llmJsonCall(input: { baseUrl: string; apiKey: string; model: string; system: string; userText: string; images?: string[]; temperature: number; timeoutMs: number; signal?: AbortSignal; fallbackModels?: string[] }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+export type JsonSchema = Record<string, unknown>;
+
+export async function llmJsonCall(input: { baseUrl: string; apiKey: string; model: string; system: string; userText: string; images?: string[]; temperature: number; timeoutMs: number; signal?: AbortSignal; fallbackModels?: string[]; responseSchema?: JsonSchema; maxOutputTokens?: number; maxAttempts?: number }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
   const models = [input.model, ...(input.fallbackModels ?? [])];
+  const maxAttempts = Math.max(1, Math.min(3, input.maxAttempts ?? 3));
   let lastError: unknown;
   for (const model of models) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         return await llmJsonAttempt({ ...input, model });
       } catch (error) {
@@ -19,7 +22,7 @@ export async function llmJsonCall(input: { baseUrl: string; apiKey: string; mode
   throw lastError instanceof Error ? lastError : new Error("LLM call failed");
 }
 
-async function llmJsonAttempt(input: { baseUrl: string; apiKey: string; model: string; system: string; userText: string; images?: string[]; temperature: number; timeoutMs: number; signal?: AbortSignal }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+async function llmJsonAttempt(input: { baseUrl: string; apiKey: string; model: string; system: string; userText: string; images?: string[]; temperature: number; timeoutMs: number; signal?: AbortSignal; responseSchema?: JsonSchema; maxOutputTokens?: number }): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
   const base = input.baseUrl.replace(/\/$/, "");
   const isGemini = /generativelanguage\.googleapis\.com/i.test(base);
   const signal = input.signal ? AbortSignal.any([input.signal, AbortSignal.timeout(input.timeoutMs)]) : AbortSignal.timeout(input.timeoutMs);
@@ -38,7 +41,7 @@ async function llmJsonAttempt(input: { baseUrl: string; apiKey: string; model: s
       body: JSON.stringify({
         contents: [{ role: "user", parts }],
         systemInstruction: { parts: [{ text: input.system }] },
-        generationConfig: { temperature: input.temperature, responseMimeType: "application/json" },
+        generationConfig: { temperature: input.temperature, responseMimeType: "application/json", ...(input.responseSchema ? { responseJsonSchema: input.responseSchema } : {}), ...(input.maxOutputTokens ? { maxOutputTokens: input.maxOutputTokens } : {}) },
       }),
     });
     if (!response.ok) throw new Error(`LLM returned HTTP ${response.status}`);
@@ -51,7 +54,9 @@ async function llmJsonAttempt(input: { baseUrl: string; apiKey: string; model: s
     method: "POST",
     headers: { authorization: `Bearer ${input.apiKey}`, "content-type": "application/json" },
     signal,
-    body: JSON.stringify({ model: input.model, temperature: input.temperature, response_format: { type: "json_object" }, messages: [
+    body: JSON.stringify({ model: input.model, temperature: input.temperature, ...(input.maxOutputTokens ? { max_completion_tokens: input.maxOutputTokens } : {}), response_format: input.responseSchema && /(^|\.)api\.openai\.com$/i.test(new URL(base).hostname)
+      ? { type: "json_schema", json_schema: { name: "content_review", strict: true, schema: input.responseSchema } }
+      : { type: "json_object" }, messages: [
       { role: "system", content: input.system },
       { role: "user", content: [{ type: "text", text: input.userText }, ...(input.images ?? []).map((image) => ({ type: "image_url", image_url: { url: image, detail: "low" } }))] }],
     }),
