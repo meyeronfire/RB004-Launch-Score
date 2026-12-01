@@ -6,12 +6,12 @@ export const CATEGORY = {
 
 const definitions = [
   ["website-seo-checker", "Website SEO Checker", "seo", "http", "Inspect title, description, canonical, headings, image alternatives and structured data in the returned HTML.", "Rendered content may differ from the original response. Check whether client-side content is available to crawlers.", "meta-tag-checker", true],
-  ["website-speed-test", "Website Speed Test", "performance", "worker", "Measure mobile and desktop performance with Lighthouse.", "Lab timings depend on the simulated device and network.", "website-seo-checker", false],
+  ["website-speed-test", "Website Speed Test", "performance", "http", "Measure mobile and desktop performance with Lighthouse.", "Lab timings depend on the simulated device and network.", "website-seo-checker", false],
   ["meta-tag-checker", "Meta Tag Checker", "seo", "http", "Find missing or duplicated metadata and preview a search snippet.", "Search engines can rewrite titles and descriptions. Character counts are editorial guidance.", "meta-tag-generator", true],
   ["open-graph-preview", "Open Graph Preview", "seo", "http", "Inspect social sharing tags and edit a representative preview.", "Each platform may select, crop or cache previews differently.", "meta-tag-generator", true],
-  ["broken-link-checker", "Broken Link Checker", "launch", "worker", "Check a bounded sample of destinations on a single page.", "HTTP 403 and 429 are inconclusive for visitors.", "landing-page-checker", false],
+  ["broken-link-checker", "Broken Link Checker", "launch", "http", "Check a bounded sample of destinations on a single page.", "HTTP 403 and 429 are inconclusive for visitors.", "landing-page-checker", false],
   ["security-headers-checker", "Security Headers Checker", "security", "http", "Inspect browser security headers in a public HTTP response.", "Interpret optional headers in context. Their presence cannot establish that the site is secure.", "ssl-certificate-checker", true],
-  ["ssl-certificate-checker", "SSL Certificate Checker", "security", "worker", "Inspect the certificate and trust chain for a public HTTPS host.", "The relevant hostname and certificate expiry determine what a browser can trust.", "security-headers-checker", false],
+  ["ssl-certificate-checker", "SSL Certificate Checker", "security", "http", "Inspect the certificate and trust chain for a public HTTPS host.", "The relevant hostname and certificate expiry determine what a browser can trust.", "security-headers-checker", false],
   ["website-accessibility-checker", "Website Accessibility Checker", "accessibility", "worker", "Identify accessibility issues in rendered pages.", "Automated checks cannot establish WCAG compliance.", "heading-structure-checker", false],
   ["robots-txt-checker", "Robots.txt Checker", "geo", "http", "Read robots.txt and test a path against crawler rules.", "Robots.txt controls crawling. Use the appropriate indexing directives when you need to exclude a public page from search.", "robots-txt-generator", false],
   ["sitemap-checker", "Sitemap Checker", "seo", "http", "Inspect a sitemap or sitemap index for duplicate and invalid entries.", "A sitemap helps discovery. Listed URLs are not necessarily indexed.", "canonical-url-checker", false],
@@ -43,5 +43,6 @@ export const tools = definitions.map(([slug, title, category, mode, description,
 }));
 export type Tool = (typeof tools)[number];
 export const toolBySlug = (slug: string) => tools.find((tool) => tool.slug === slug);
-export const remoteToolsEnabled = () => process.env.FREE_TOOLS_HTTP_ENABLED === "1";
-export const publishedTools = () => tools.filter(({ mode }) => mode === "local" || (mode === "http" && remoteToolsEnabled()));
+export const remoteToolsEnabled = () => process.env.FREE_TOOLS_HTTP_ENABLED === "1" && process.env.VERCEL_ENV !== "production";
+export const speedEnabled = () => remoteToolsEnabled() && process.env.FREE_TOOLS_SPEED_ENABLED === "1";
+export const publishedTools = () => tools.filter(({ mode, slug }) => mode === "local" || (mode === "http" && remoteToolsEnabled() && (slug !== "website-speed-test" || speedEnabled())));

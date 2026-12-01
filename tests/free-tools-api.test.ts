@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { inspectPublicTool } from "../lib/tools/http";
 import { POST } from "../app/api/tools/route";
 
-vi.mock("../lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true })) }));
+vi.mock("../lib/rate-limit", () => ({ rateLimit: vi.fn(async () => ({ allowed: true })), freeToolBudget: vi.fn(async () => ({ allowed: true })) }));
 vi.mock("../lib/tools/http", async importOriginal => {
   const actual = await importOriginal<typeof import("../lib/tools/http")>();
   return { ...actual, inspectPublicTool: vi.fn(async () => [{ label: "title", value: "<untrusted>" }]) };

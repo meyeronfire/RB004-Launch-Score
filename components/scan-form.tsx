@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toolBySlug } from "@/lib/tools/registry";
-import { track } from "@/lib/analytics-client";
+import { readScanAttribution, toolAnalyticsAllowed, track } from "@/lib/analytics-client";
 
 export function ScanForm({ initialUrl = "", submitLabel = "Get my score" }: { initialUrl?: string; submitLabel?: string }) {
   const [pending, setPending] = useState(false);
@@ -78,7 +78,12 @@ export function ScanForm({ initialUrl = "", submitLabel = "Get my score" }: { in
         const path = window.location.pathname;
         const tool = toolBySlug(path.startsWith("/tools/") ? path.slice(7) : params.get("tool") ?? "");
         if (tool) track("full_scan_started_from_tool", { tool_slug: tool.slug, category: tool.category, tier: tool.mode });
-        sessionStorage.setItem(`rb004-attribution:${result.id}`, JSON.stringify({ path: tool ? `/tools/${tool.slug}` : path, source: tool ? "free_tools" : params.get("utm_source"), medium: params.get("utm_medium"), campaign: params.get("utm_campaign") }));
+        const attribution = tool
+          ? (toolAnalyticsAllowed() ? readScanAttribution({ path: `/tools/${tool.slug}` }) : undefined)
+          : readScanAttribution({ path, source: params.get("utm_source"), medium: params.get("utm_medium"), campaign: params.get("utm_campaign") });
+        const key = `rb004-attribution:${result.id}`;
+        if (attribution) sessionStorage.setItem(key, JSON.stringify(attribution));
+        else sessionStorage.removeItem(key);
       } catch { /* Analytics are optional. */ }
       router.push(`/r/${encodeURIComponent(result.id)}`);
     } catch (err) {

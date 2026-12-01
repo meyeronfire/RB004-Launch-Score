@@ -51,6 +51,15 @@ export async function rateLimit(request: Request, namespace = "scan", windowMs =
   const identityHash = clientIpHash(request);
   if (!identityHash) return { allowed: false, remaining: 0, misconfigured: true };
   const key = createHash("sha256").update(`${process.env.RATE_LIMIT_SALT ?? "rb004-local"}:${namespace}:${identityHash}`).digest("hex");
+  return claimRateWindow(key, windowMs, 5);
+}
+
+export async function freeToolBudget(kind: "http" | "speed") {
+  const key = createHash("sha256").update(`rb004-tool-budget-v1:${kind}`).digest("hex");
+  return claimRateWindow(key, DAY, kind === "speed" ? 20 : 250);
+}
+
+async function claimRateWindow(key: string, windowMs: number, max: number) {
   const sql = database();
   if (sql) {
     const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
@@ -60,11 +69,11 @@ export async function rateLimit(request: Request, namespace = "scan", windowMs =
         hits=CASE WHEN rate_limits.window_start < now()-(${windowSeconds}::text || ' seconds')::interval THEN 1 ELSE rate_limits.hits+1 END,
         window_start=CASE WHEN rate_limits.window_start < now()-(${windowSeconds}::text || ' seconds')::interval THEN now() ELSE rate_limits.window_start END
       RETURNING hits`;
-    return { ...scanRequestAllowance(Number(rows[0]?.hits ?? 99)), misconfigured: false };
+    return { ...scanRequestAllowance(Number(rows[0]?.hits ?? max + 1), max), misconfigured: false };
   }
   const now = Date.now(); const current = localWindows.get(key);
   const state = !current || now - current.start > windowMs ? { start: now, hits: 1 } : { ...current, hits: current.hits + 1 };
   localWindows.set(key, state);
   if (localWindows.size > 10_000) for (const [storedKey, value] of localWindows) if (now - value.start > windowMs) localWindows.delete(storedKey);
-  return { ...scanRequestAllowance(state.hits), misconfigured: false };
+  return { ...scanRequestAllowance(state.hits, max), misconfigured: false };
 }

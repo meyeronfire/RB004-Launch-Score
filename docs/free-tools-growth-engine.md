@@ -247,7 +247,7 @@ Adding future tools should require minimal duplicated code.
 
 Status: In Progress
 
-Tier A is available. Tier B is disabled unless explicitly enabled. Tier C has no scoped queue. Cache and concurrency are per process; the existing PostgreSQL limiter can enforce five checks per minute per IP. A distributed job/cost bound is still needed before Tier B rollout.
+Tier B now reserves three distributed slots using existing PostgreSQL cooldown rows, with 20 seconds per slot for an 11-second execution deadline. Separate PageSpeed cooldown and daily budgets (250 fresh HTTP, 20 fresh speed runs per rolling day) bound work. Cache and in-flight deduplication are still per instance.
 
 Classify tools by actual execution requirements.
 
@@ -368,9 +368,9 @@ Pass the submitted URL into the existing full scan flow.
 
 ## 9. WEBSITE SPEED TEST
 
-Status: Blocked
+Status: In Progress
 
-Current PageSpeed integration belongs to a full scan and lacks several requested metrics. Need a scoped provider job and quota isolation.
+Scoped PageSpeed integration with mobile/desktop modes, lab score, LCP, CLS, TBT, FCP, Speed Index and opportunities. Field evidence is separate and optional. Fixture tests pass. Needs staging provider key and hosted execution.
 
 Create:
 
@@ -483,9 +483,9 @@ Provide practical improvement recommendations.
 
 ## 12. BROKEN LINK CHECKER
 
-Status: Blocked
+Status: In Progress
 
-Current link checker is coupled to the scanner. Need a scoped, rate-limited link audit and controlled evidence fixtures.
+Scoped bounded HTML link check attempts up to five internal and three external links with two concurrent probes. HTTP 404/410 are confirmed broken; blocked, rate-limited and unverified outcomes remain inconclusive. Controlled transport fixtures pass.
 
 Create:
 
@@ -557,9 +557,9 @@ Security headers are only one part of website safety. Run a complete launch read
 
 ## 14. SSL CERTIFICATE CHECKER
 
-Status: Blocked
+Status: In Progress
 
-Certificate-chain evidence is not exposed by the current public HTTP transport. Need a reviewed, DNS-pinned TLS handshake implementation.
+Scoped certificate inspection uses the existing DNS-pinned HTTPS transport, explicitly verifies the TLS chain and hostname, and never retries insecurely. Missing certificate evidence is explicit. Hosted certificate handshakes and invalid-chain cases remain to be verified.
 
 Create:
 
@@ -589,7 +589,7 @@ Provide useful explanations and expiration information.
 
 Status: Blocked
 
-Current release branch lacks axe-core provenance. Need verified engine integration, an isolated worker and a scoped queue.
+The earlier feat/multi-engine-scanner branch contains axe-core 4.14.1 code that runs in an isolated CDP world, separate from page scripts. Current release branch does not include that engine or a dedicated scoped worker queue. No isolated Linux staging worker is configured. An isolated worker and a tested scoped queue are required to restore the engine safely.
 
 Create:
 
@@ -795,9 +795,9 @@ Run locally.
 
 ## 21. META TAG GENERATOR
 
-Status: In Progress
+Status: Implemented
 
-Escaped metadata, indexing/social fields, and a text snippet preview are implemented. Image preview is pending.
+The generator now shows both search and social text previews with an optional local raster file. The raster file never leaves the browser. The hosted check must verify the generated page and robots metadata.
 
 Create:
 
@@ -1329,7 +1329,7 @@ Use actual Search Console performance to inform future tool development.
 
 Status: In Progress
 
-Tool view/start/complete/fail/copy/export, HTTP handoff click, attributed scan start and completion exist on the existing Plausible integration. Existing checkout and verified payment event reuse the attributed source path. Consent, cross-session attribution, related link events and funnel rollups require verification.
+Tool-origin attribution uses known registry routes, respects browser DNT/GPC, and survives through the existing scan ID, checkout metadata and verified purchase event. Only registry data is attached to tool purchases. Verified purchase analytics test passes locally. Stripe test credentials and a separate staging DB are absent.
 
 Reuse existing analytics infrastructure.
 
@@ -1434,7 +1434,7 @@ If Leo is maintained in another repository, document the integration contract ra
 
 Status: In Progress
 
-Reuses public DNS validation and address pinning, rechecks redirects, enforces robots rules for automated page requests, rejects query input, uses bounded fetches, parses HTML inertly and refuses XML DTDs. Controlled hosted egress and shared global limits must be validated before enabling on production.
+Remote routes reject production enablement, require a database in hosted preview, apply three distributed slots, per-network limits, global budgets, and use the shared IP-pinned transport with explicit TLS verification and bounded bodies/time. Preview database, limiter configuration and hosted network validation are absent.
 
 Public URL scanning creates a significant attack surface.
 
@@ -1506,7 +1506,7 @@ Do not ship new remote-fetching tools until the shared security boundary is veri
 
 Status: In Progress
 
-Local tools incur no server work per run. HTTP uses no paid provider or browser time. Five-minute in-memory cache, 64 retained keys and three concurrent jobs per instance. Hosted cost and distributed limits are pending.
+No new provider service. Local input execution stays in the browser. Cached and in-flight results use bounded in-memory storage, and fresh HTTP and speed runs consume distinct shared budgets. Hosted costs remain unmeasured.
 
 The free tools must not create uncontrolled infrastructure expenses.
 
@@ -1887,3 +1887,13 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 - Local Chrome: directory live search, JSON formatting and error output, clipboard copy, download filename, checklist persistence/reset, and 390px mobile overflow check passed. Screenshots: free-tools-desktop.png and free-tools-mobile.png in the session visualization directory.
 - Six local routes in the sitemap: website-launch-checklist, robots-txt-generator, meta-tag-generator, schema-markup-generator, llms-txt-generator and json-formatter. No tool-result pages are generated.
 - Remaining release work: validate remote egress and global admission against staging infrastructure; finish HTTP feature gaps; implement scoped speed/link/SSL/accessibility tools; verify consent, full scan and payment attribution end to end; connect authenticated Search Console and Leo feeds. No production deployment or real payment was triggered.
+
+
+## Continuation readiness report
+
+- New HTTP implementation: original HTML destination resolution, a bounded broken-link sample, canonical destination status, robots syntax hints, bounded same-origin sitemap URL checks, HTTP redirect chain and loop detection, raster image dimensions and preview, headings repeated-text evidence, HTML landing-page action and form signals, GEO about/contact evidence, and HTTPS certificate evidence. These routes are disabled until staging verifies transport and limits.
+- Image delivery: only validated raster formats (PNG, JPEG, WebP, GIF) can be shown as returned image data, at most 128 KB per fetch and 4 MP per preview. SVG is reported without an inline preview. Favicon manifest parsing, rendered landing checks, robots group presentation by group, and larger asset preview support remain incomplete.
+- Speed is a scoped single PageSpeed call per device choice, with no full scan jobs. The hard limit is one provider start per five minutes and 20 fresh runs per rolling day. Google API results are interpreted as lab and optional URL-level field data. Reference: https://developers.google.com/speed/docs/insights/v5/reference/pagespeedapi/runpagespeed
+- Verified Vercel environment assignments: DATABASE_URL, RATE_LIMIT_SALT, PAGESPEED_API_KEY and the Stripe secret, price and webhook settings are production-only. None are configured for this preview branch. Keep HTTP and speed disabled in hosted preview until staging counterparts exist. No production secret or infrastructure was reused.
+- Costs: no new subscriptions or unit cost assumption. Local computation produces no requests for generating the result. A fresh HTTP check has at most 60 shared transport attempts, 4 robots origins, an 11-second deadline and bounded payloads. Hosted billing and provider latency require measurement. The speed path consumes up to one provider request per fresh admitted run.
+- Leo contract remains available above. Search Console/Leo credentials, authenticated collector and verified tool aggregate rollups remain pending.

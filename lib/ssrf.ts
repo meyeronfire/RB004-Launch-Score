@@ -1,3 +1,4 @@
+import { TLSSocket } from "node:tls";
 import { lookup } from "node:dns/promises";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { isIP } from "node:net";
@@ -91,10 +92,12 @@ async function publicDns(hostname: string) {
   return records;
 }
 
-export type SafeResponse = { status: number; headers: IncomingHttpHeaders; body: Buffer; finalUrl: string; redirects: string[] };
+type PeerCertificate = { issuer: string; validFrom: string; validTo: string; protocol: string | null };
+type ResponsePayload = { status: number; headers: IncomingHttpHeaders; body: Buffer; certificate?: PeerCertificate };
+export type SafeResponse = ResponsePayload & { finalUrl: string; redirects: string[] };
 
 /** Fetches a public resource with DNS validation and IP pinning on every connection. */
-export async function safeFetch(input: string, options: { timeoutMs?: number; maxBytes?: number; maxRedirects?: number; headers?: Record<string, string>; beforeRedirect?: (target: URL, status: number) => void | Promise<void>; statusOnly?: boolean; method?: "GET" | "HEAD" | "OPTIONS"; budget?: ScanRequestBudget } = {}): Promise<SafeResponse> {
+export async function safeFetch(input: string, options: { timeoutMs?: number; maxBytes?: number; maxRedirects?: number; headers?: Record<string, string>; beforeRedirect?: (target: URL, status: number) => void | Promise<void>; statusOnly?: boolean; includeCertificate?: boolean; followRedirects?: boolean; method?: "GET" | "HEAD" | "OPTIONS"; budget?: ScanRequestBudget } = {}): Promise<SafeResponse> {
   const scanSignal = currentScanSignal();
   if (scanSignal?.aborted) throw new SafeFetchError("The scan exceeded its time limit.");
   const timeoutMs = options.timeoutMs ?? 9_000;
@@ -112,7 +115,7 @@ export async function safeFetch(input: string, options: { timeoutMs?: number; ma
       publicDns(host),
       new Promise<never>((_, reject) => { dnsTimer = setTimeout(() => reject(new SafeFetchError("The page took too long to respond.")), remaining); }),
     ]), scanSignal).finally(() => { if (dnsTimer) clearTimeout(dnsTimer); });
-    let response: { status: number; headers: IncomingHttpHeaders; body: Buffer } | undefined;
+    let response: ResponsePayload | undefined;
     let lastError: unknown;
     for (const record of records) {
       try {
@@ -128,18 +131,30 @@ export async function safeFetch(input: string, options: { timeoutMs?: number; ma
             if (settled) return;
             settled = true; cleanup(); reject(error); req.destroy();
           };
-          const succeed = (value: { status: number; headers: IncomingHttpHeaders; body: Buffer }) => {
+          const succeed = (value: ResponsePayload) => {
             if (settled) return;
             settled = true; cleanup(); resolve(value);
           };
           const abort = () => fail(new SafeFetchError("The scan exceeded its time limit."));
           const transport = current.protocol === "https:" ? httpsRequest : httpRequest;
           const lookupPinned = (_hostname: string, _opts: unknown, cb: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => cb(null, record.address, record.family);
-          const req = transport(current, { method: options.method ?? "GET", autoSelectFamily: false, headers: { "user-agent": "RB004-Launch-Score/1.0 (+https://regularbasis.studio)", accept: "text/html,application/xhtml+xml,image/avif,image/webp,*/*;q=0.7", ...options.headers }, lookup: lookupPinned as never, servername: host } as never, (res) => {
+          const req = transport(current, { method: options.method ?? "GET", autoSelectFamily: false, rejectUnauthorized: true, headers: { "user-agent": "RB004-Launch-Score/1.0 (+https://regularbasis.studio)", accept: "text/html,application/xhtml+xml,image/avif,image/webp,*/*;q=0.7", ...options.headers }, lookup: lookupPinned as never, servername: host } as never, (res) => {
             res.on("aborted", () => fail(new SafeFetchError("The page response ended before it was complete.")));
             res.on("error", fail);
             res.on("close", () => { if (!res.complete) fail(new SafeFetchError("The page response ended before it was complete.")); });
-            if (options.statusOnly) { succeed({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.alloc(0) }); res.destroy(); return; }
+            if (options.statusOnly) {
+              let certificate: PeerCertificate | undefined;
+              if (options.includeCertificate && res.socket instanceof TLSSocket && res.socket.authorized) {
+                const peer = res.socket.getPeerCertificate();
+                if (peer.valid_to && peer.valid_from) certificate = {
+                  issuer: [peer.issuer?.CN, peer.issuer?.O].filter(Boolean).join(" · "),
+                  validFrom: peer.valid_from, validTo: peer.valid_to, protocol: res.socket.getProtocol(),
+                };
+              }
+              succeed({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.alloc(0), ...(certificate ? { certificate } : {}) });
+              res.destroy();
+              return;
+            }
             const chunks: Buffer[] = [];
             let length = 0;
             res.on("data", (part: Buffer) => { length += part.length; if (length > maxBytes) fail(new SafeFetchError("This page is larger than the scan limit.")); else chunks.push(part); });
@@ -159,7 +174,7 @@ export async function safeFetch(input: string, options: { timeoutMs?: number; ma
       }
     }
     if (!response) throw lastError instanceof Error ? lastError : new SafeFetchError("The page could not be fetched.");
-    if ([301, 302, 303, 307, 308].includes(response.status) && response.headers.location) {
+    if (options.followRedirects !== false && [301, 302, 303, 307, 308].includes(response.status) && response.headers.location) {
       if (hop === maxRedirects) throw new SafeFetchError("The page redirected too many times.");
       current = normalizePublicUrl(new URL(response.headers.location, current).toString());
       await options.beforeRedirect?.(current, response.status);

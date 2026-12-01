@@ -71,6 +71,8 @@ function Generator({ tool }: { tool: Tool }) {
   const [error, setError] = useState("");
   const fields = localFields[tool.slug] ?? [];
   const isJson = tool.slug === "json-formatter";
+  const [socialImage, setSocialImage] = useState("");
+  useEffect(() => () => { if (socialImage) URL.revokeObjectURL(socialImage); }, [socialImage]);
   function draw(field: (typeof fields)[number], data: Fields, update: (value: string) => void) {
     const value = data[field.key] ?? field.options?.[0] ?? "";
     return <label className="tool-field" key={field.key}>
@@ -92,21 +94,41 @@ function Generator({ tool }: { tool: Tool }) {
       {fields.slice(0, 3).map(field => draw(field, group, value => setGroups(old => old.map((item, index) => index === i ? { ...item, [field.key]: value } : item))))}
       <button type="button" onClick={() => setGroups(old => old.filter((_, index) => index !== i))}>Remove group {i + 2}</button>
     </fieldset>)}
+    {tool.slug === "meta-tag-generator" && <label className="tool-field">
+      <strong>Social image preview file</strong>
+      <span>Optional. Choose the same raster image you plan to publish at the social image URL. It stays in your browser.</span>
+      <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => {
+        const file = event.target.files?.[0];
+        if (!file) { setSocialImage(""); return; }
+        if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 5_000_000) {
+          setSocialImage(""); setError("Choose a PNG, JPEG, WebP or GIF under 5 MB."); return;
+        }
+        setError(""); setSocialImage(URL.createObjectURL(file));
+      }} />
+    </label>}
     <div className="tool-actions">
       <button className="tool-primary" type="submit">{isJson ? "Validate and format" : "Generate preview"}</button>
       {tool.slug === "robots-txt-generator" && groups.length < 9 && <button type="button" onClick={() => setGroups(old => [...old, {}])}>Add a crawler group</button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {result && <section aria-label="Generated result"><h2>{isJson ? "Valid JSON" : "Generated output"}</h2>
-      {tool.slug === "meta-tag-generator" && <Preview title={values.name} description={values.description} site={values.url} />}
+      {tool.slug === "meta-tag-generator" && <>
+        <h3>Search snippet preview</h3><Preview title={values.name} description={values.description} site={values.url} />
+        <h3>Social preview</h3><Preview title={values.name} description={values.description} site={values.site || values.url} image={socialImage} />
+      </>}
       <pre tabIndex={0}>{result}</pre>
       <Export tool={tool} value={result} filename={({ "robots-txt-generator": "robots.txt", "llms-txt-generator": "llms.txt", "json-formatter": "formatted.json" } as Record<string, string>)[tool.slug] ?? "metadata.html"} />
     </section>}
   </form>;
 }
 
-function Preview({ title, description, site }: { title?: string; description?: string; site?: string }) {
-  return <section className="tool-preview"><p>{site || "example.com"}</p><h3>{title || "No title"}</h3><p>{description || "No description"}</p></section>;
+function Preview({ title, description, site, image }: { title?: string; description?: string; site?: string; image?: string }) {
+  return <section className="tool-preview">{image && <PreviewImage image={image} />}<p>{site || "example.com"}</p><h3>{title || "No title"}</h3><p>{description || "No description"}</p></section>;
+}
+
+function PreviewImage({ image }: { image: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- Local blob or bounded, validated raster evidence.
+  return <img src={image} alt="Social or icon image preview" className="tool-image-preview" />;
 }
 
 function Check({ tool }: { tool: Tool }) {
@@ -139,6 +161,7 @@ function Check({ tool }: { tool: Tool }) {
   return <section className="tool-panel" aria-label={CATEGORY[tool.category]}>
     <form onSubmit={submit} className="tool-fields">
       <label className="tool-field"><strong>Public website URL</strong><input type="text" inputMode="url" required maxLength={2048} placeholder="https://example.com" value={url} onChange={event => setUrl(event.target.value)} /></label>
+      {tool.slug === "website-speed-test" && <label className="tool-field"><strong>Device simulation</strong><select value={agent === "desktop" ? "desktop" : "mobile"} onChange={event => setAgent(event.target.value)}><option value="mobile">Mobile</option><option value="desktop">Desktop</option></select></label>}
       {tool.slug === "robots-txt-checker" && <label className="tool-field"><strong>Crawler</strong><select value={agent} onChange={event => setAgent(event.target.value)}>
         {["Googlebot", "Bingbot", "OAI-SearchBot", "GPTBot", "Claude-SearchBot", "ClaudeBot", "PerplexityBot"].map(name => <option key={name}>{name}</option>)}
       </select></label>}
@@ -152,10 +175,10 @@ function Check({ tool }: { tool: Tool }) {
       {tool.slug === "meta-tag-checker" && <Preview {...preview} />}
       {tool.slug === "open-graph-preview" && <section>
         <label className="tool-field"><strong>Representative preview</strong><select value={platform} onChange={event => setPlatform(event.target.value)}>{["LinkedIn", "X", "Facebook", "Messaging"].map(name => <option key={name}>{name}</option>)}</select></label>
-        <div className={`tool-social tool-social-${platform.toLowerCase()}`}><Preview {...preview} /></div>
+        <div className={`tool-social tool-social-${platform.toLowerCase()}`}><Preview {...preview} image={response.rows.find(row => row.imagePreview)?.imagePreview} /></div>
         <div className="tool-fields">{(["title", "description", "site"] as const).map(key => <label className="tool-field" key={key}><strong>Preview {key}</strong><input value={preview[key]} maxLength={1000} onChange={event => setPreview(old => ({ ...old, [key]: event.target.value }))} /></label>)}</div>
       </section>}
-      <dl className="tool-results">{response.rows.map((row, i) => <div key={i}><dt>{row.label}{row.state === "review" && <small>Review</small>}{row.state === "missing" && <small>Missing</small>}</dt><dd>{row.value || "—"}</dd></div>)}</dl>
+      <dl className="tool-results">{response.rows.map((row, i) => <div key={i}><dt>{row.label}{row.state === "review" && <small>Review</small>}{row.state === "missing" && <small>Missing</small>}</dt><dd>{row.value || "—"}{tool.slug === "favicon-checker" && row.imagePreview && <PreviewImage image={row.imagePreview} />}</dd></div>)}</dl>
       <Export tool={tool} value={response.rows.map(row => `${row.label}: ${row.value}`).join("\n")} filename={`${tool.slug}.txt`} />
       {submitted && (showHandoff ? <ScanForm initialUrl={submitted} submitLabel="Run full launch scan" /> : <button type="button" className="tool-link" onClick={() => {
         track("tool_cta_clicked", { ...properties(tool), cta: "full-scan" });

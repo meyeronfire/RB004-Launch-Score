@@ -1,7 +1,7 @@
 import { parse, type DefaultTreeAdapterTypes as Tree } from "parse5";
 import { SaxesParser } from "saxes";
 
-export type Row = { label: string; value: string; state?: "missing" | "review" | "observed" };
+export type Row = { label: string; value: string; state?: "missing" | "review" | "observed"; imagePreview?: string };
 const clean = (value: string) => value.replace(/\s+/g, " ").trim();
 
 export function inspectHtml(html: string) {
@@ -23,6 +23,10 @@ export function inspectHtml(html: string) {
     tags.set(name, values);
   };
   const headings: { level: number; text: string }[] = [];
+  const destinations = new Set<string>();
+  const callsToAction: { label: string; href: string }[] = [];
+  let baseHref = "";
+  let main = 0, sections = 0, unnamedFields = 0;
   let images = 0, missingAlt = 0, links = 0, forms = 0, buttons = 0, schemas = 0;
   const stack: Node[] = [parse(html)];
   while (stack.length) {
@@ -30,7 +34,18 @@ export function inspectHtml(html: string) {
     if ("tagName" in node) {
       const tag = node.tagName;
       const attr = (name: string) => node.attrs.find(item => item.name === name)?.value;
-      if (tag === "template" || tag === "noscript") continue;
+      if (["template", "noscript", "svg", "math"].includes(tag)) continue;
+      if (tag === "base" && !baseHref && node.parentNode?.nodeName === "head") baseHref = attr("href") ?? "";
+      if (tag === "main") main++;
+      if (tag === "section") sections++;
+      if (["input", "select", "textarea"].includes(tag) && !["hidden", "submit", "button", "reset", "image"].includes(attr("type") ?? "")) {
+        // A missing hint is only an HTML heuristic; rendered accessibility uses the computed name.
+        if (!attr("id") && !attr("aria-label") && !attr("aria-labelledby") && !attr("title")) {
+          let parent = node.parentNode;
+          while (parent && parent.nodeName !== "label" && "parentNode" in parent) parent = parent.parentNode;
+          if (parent?.nodeName !== "label") unnamedFields++;
+        }
+      }
       if (tag === "title" && node.parentNode?.nodeName === "head") add("title", text(node));
       if (tag === "meta") {
         const name = (attr("name") ?? attr("property") ?? "").toLowerCase();
@@ -41,14 +56,20 @@ export function inspectHtml(html: string) {
       }
       if (/^h[1-6]$/.test(tag) && headings.length < 120) headings.push({ level: Number(tag[1]), text: text(node) });
       if (tag === "img") { images++; if (attr("alt") === undefined) missingAlt++; }
-      if (tag === "a" && attr("href")) links++;
+      if (tag === "a" && attr("href")) {
+        links++;
+        const href = attr("href")!;
+        if (destinations.size < 120 && href.length <= 2048) destinations.add(href);
+        const label = callsToAction.length < 8 ? text(node) : "";
+        if (label && /^(get started|start|sign up|book|try|buy|contact|download|subscribe|join)\b/i.test(label)) callsToAction.push({ label, href });
+      }
       if (tag === "form") forms++;
       if (tag === "button") buttons++;
       if (tag === "script" && attr("type")?.toLowerCase() === "application/ld+json") schemas++;
     }
     if ("childNodes" in node) for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]);
   }
-  return { tags, headings, images, missingAlt, links, forms, buttons, schemas };
+  return { tags, headings, images, missingAlt, links, forms, buttons, schemas, baseHref, destinations: [...destinations], callsToAction, main, sections, unnamedFields };
 }
 
 export function inspectSitemap(xml: string) {
