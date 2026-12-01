@@ -1905,3 +1905,7 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 - Full regression suite: 186/186 passed, including controlled transport, parser, cache, PageSpeed parsing and verified purchase telemetry tests. TypeScript passed.
 - The Meta Tag Generator was run locally in Chrome at 1440px and 390px. Keyboard submission, metadata generation and decoded local image preview passed without horizontal overflow. Screenshots: free-tools-meta-desktop.png and free-tools-meta-mobile.png in the session visualization directory.
 - This hosted smoke check covers published HTML and gates. It does not verify remote execution, the Linux axe-core worker, the full scan handoff with an actual scan, a Stripe test purchase or production deployment.
+
+## Incremental release handoff
+
+The implementation remains staged in two groups. Release 1 is assembled independently from the live main baseline, taking only the hub, local tools, SEO metadata, links and existing scan attribution. Release 2 remains on this branch with remote flags off. See [the staging and release runbook](free-tools-staging-release.md) for dashboard setup, production-only configuration inventory, PR #8 reuse decisions, and the remaining staging and conversion checks.
