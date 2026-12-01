@@ -254,8 +254,32 @@ export async function inspectPublicTool(slug: string, input: string, agent = "Go
       const references = kind === "icon"
         ? [...(tags.get("icon") ?? []), ...(tags.get("apple-touch-icon") ?? [])].slice(0, 2)
         : (tags.get("og:image") ?? []).slice(0, 1);
+      if (kind === "icon") {
+        const manifestReference = tags.get("manifest")?.[0];
+        if (manifestReference) {
+          const manifestUrl = resolveReference(manifestReference, base);
+          if (!manifestUrl) show("Web manifest", "The declared manifest is not a public HTTP URL.", "review");
+          else {
+            try {
+              const manifest = await publicResponse(manifestUrl, false, 64_000);
+              requireOk(manifest);
+              const parsed: unknown = JSON.parse(manifest.body.toString("utf8"));
+              const icons = parsed && typeof parsed === "object" && "icons" in parsed && Array.isArray(parsed.icons)
+                ? parsed.icons.slice(0, 2).flatMap(icon => icon && typeof icon === "object" && "src" in icon && typeof icon.src === "string" ? [icon.src] : [])
+                : [];
+              show("Web manifest icons", icons.length ? `${icons.length} icon source(s) in the inspected sample` : "No usable icons found in the inspected sample", icons.length ? "observed" : "review");
+              for (const source of icons) {
+                const iconUrl = resolveReference(source, new URL(manifest.finalUrl));
+                if (iconUrl) references.push(iconUrl.href);
+              }
+            } catch {
+              show("Web manifest icons", "The manifest could not be read as bounded JSON.", "review");
+            }
+          }
+        }
+      }
       if (kind === "icon" && !references.length) references.push(new URL("/favicon.ico", final.origin).href);
-      for (const reference of references) {
+      for (const reference of [...new Set(references)].slice(0, 4)) {
         const url = resolveReference(reference, base);
         if (!url) { show("Image reference", "Not a supported public HTTP URL.", "review"); continue; }
         try {
