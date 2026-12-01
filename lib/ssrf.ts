@@ -94,7 +94,7 @@ async function publicDns(hostname: string) {
 export type SafeResponse = { status: number; headers: IncomingHttpHeaders; body: Buffer; finalUrl: string; redirects: string[] };
 
 /** Fetches a public resource with DNS validation and IP pinning on every connection. */
-export async function safeFetch(input: string, options: { timeoutMs?: number; maxBytes?: number; maxRedirects?: number; headers?: Record<string, string>; beforeRedirect?: (target: URL) => void | Promise<void>; statusOnly?: boolean; method?: "GET" | "HEAD" | "OPTIONS"; budget?: ScanRequestBudget } = {}): Promise<SafeResponse> {
+export async function safeFetch(input: string, options: { timeoutMs?: number; maxBytes?: number; maxRedirects?: number; headers?: Record<string, string>; beforeRedirect?: (target: URL, status: number) => void | Promise<void>; statusOnly?: boolean; method?: "GET" | "HEAD" | "OPTIONS"; budget?: ScanRequestBudget } = {}): Promise<SafeResponse> {
   const scanSignal = currentScanSignal();
   if (scanSignal?.aborted) throw new SafeFetchError("The scan exceeded its time limit.");
   const timeoutMs = options.timeoutMs ?? 9_000;
@@ -162,7 +162,7 @@ export async function safeFetch(input: string, options: { timeoutMs?: number; ma
     if ([301, 302, 303, 307, 308].includes(response.status) && response.headers.location) {
       if (hop === maxRedirects) throw new SafeFetchError("The page redirected too many times.");
       current = normalizePublicUrl(new URL(response.headers.location, current).toString());
-      await options.beforeRedirect?.(current);
+      await options.beforeRedirect?.(current, response.status);
       redirects.push(current.toString());
       continue;
     }
