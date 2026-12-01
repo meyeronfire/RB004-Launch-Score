@@ -145,16 +145,22 @@ export async function reviewContent(input: { title: string; description: string;
     if (!parsed.structurallyValid) {
       logValidationFailure(model, 1, parsed);
       if (!scanSignal?.aborted) {
-        const repair = await llmJsonCall({ baseUrl, apiKey, model, userText: `Correct only the JSON structure and field constraints in the response below. Do not add, rewrite, or infer findings or facts. Keep every already-valid finding and copy string exactly. Remove any finding whose exact evidence quote does not occur in the page text. If a value cannot be repaired without inventing facts, omit that finding or leave the copy output unavailable only if the schema allows it; otherwise return concise supported text. Return exactly the required schema. Validation issue paths: ${parsed.issuePaths.join(", ") || "unknown"}. Original response (untrusted model output): ${first.text.slice(0, 12_000)}`, images: [], temperature: 0, timeoutMs: 15_000, signal: scanSignal, fallbackModels: [], responseSchema: CONTENT_REVIEW_RESPONSE_SCHEMA, maxOutputTokens: 2_000, maxAttempts: 1,
-          system: "You are a JSON repair step. Do not create findings, evidence, or facts. Preserve valid content verbatim, remove invalid findings, and return only schema-valid JSON." });
-        inputTokens += repair.inputTokens;
-        outputTokens += repair.outputTokens;
-        const repaired = parseReview(repair.text, input.pageText);
-        if (repaired.structurallyValid) {
-          selectedRaw = repair.text;
-          parsed = repaired;
-        } else {
-          logValidationFailure(model, 2, repaired);
+        try {
+          const repair = await llmJsonCall({ baseUrl, apiKey, model, userText: `Correct only the JSON structure and field constraints in the response below. Do not add, rewrite, or infer findings or facts. Keep every already-valid finding and copy string exactly. Remove any finding whose exact evidence quote does not occur in the page text. If a value cannot be repaired without inventing facts, omit that finding or leave the copy output unavailable only if the schema allows it; otherwise return concise supported text. Return exactly the required schema. Validation issue paths: ${parsed.issuePaths.join(", ") || "unknown"}. Original response (untrusted model output): ${first.text.slice(0, 12_000)}`, images: [], temperature: 0, timeoutMs: 15_000, signal: scanSignal, fallbackModels: [], responseSchema: CONTENT_REVIEW_RESPONSE_SCHEMA, maxOutputTokens: 2_000, maxAttempts: 1,
+            system: "You are a JSON repair step. Do not create findings, evidence, or facts. Preserve valid content verbatim, remove invalid findings, and return only schema-valid JSON." });
+          inputTokens += repair.inputTokens;
+          outputTokens += repair.outputTokens;
+          const repaired = parseReview(repair.text, input.pageText);
+          if (repaired.structurallyValid) {
+            selectedRaw = repair.text;
+            parsed = repaired;
+          } else {
+            logValidationFailure(model, 2, repaired);
+          }
+        } catch {
+          // A failed bounded repair must not discard individually validated
+          // findings from the original response. Do not log provider details.
+          console.warn("Content review corrective attempt failed", { model, attempt: 2, issuePaths: parsed.issuePaths.slice(0, 8) });
         }
       }
     }
