@@ -1755,9 +1755,9 @@ Do not expose unsafe or unfinished tools.
 
 ## 42. DEPLOYMENT
 
-Status: In Progress
+Status: Release 1 Tested; Release 2 Blocked on isolated staging
 
-Preview branch only. Production requires explicit approval after preview review.
+Release 1 (six browser-only tools and the hub) was merged and deployed with the owner's explicit approval. Release 2 remains on the preview branch with remote execution disabled and requires separate approval before production.
 
 Follow the existing repository workflow.
 
@@ -1773,7 +1773,7 @@ Verify the actual deployed preview.
 
 Preserve preview-level noindex.
 
-Production deployment requires explicit approval after the implementation report and preview review.
+Release 2 production deployment requires separate explicit approval after hosted security, cost and conversion verification.
 
 After production approval:
 
@@ -1909,3 +1909,15 @@ Use an authenticated internal consumer, scoped to read aggregate counts and opti
 ## Incremental release handoff
 
 The implementation remains staged in two groups. Release 1 is assembled independently from the live main baseline, taking only the hub, local tools, SEO metadata, links and existing scan attribution. Release 2 remains on this branch with remote flags off. See [the staging and release runbook](free-tools-staging-release.md) for dashboard setup, production-only configuration inventory, PR #8 reuse decisions, and the remaining staging and conversion checks.
+
+## Continuation update — 1 December 2026
+
+- Release 2's bounded HTTP tools now inspect icons referenced by a site's linked Web App Manifest. Manifest JSON is limited to 64 KB; at most two manifest icon references are inspected, with the overall image sample capped at four. Redirect, robots, DNS pinning and response-size controls use the existing safe fetch path.
+- Verification after that change: full suite **187/187 passed**, TypeScript passed, and the production build passed. Read-only local runs against the owned `readyforreal.dev` host returned HTTP 200, `index, follow`, a self-canonical URL, title/description/Open Graph tags, a complete heading outline, no missing image alt attributes, and a sitemap declaration in `robots.txt`. The TLS checker reported a trusted Let's Encrypt chain, TLS 1.3, the observed expiry date, and an HTTP-to-HTTPS redirect. These validate the checker implementations against one live owned host; they are not hosted staging validation.
+- Release 1 PR #11 is merged. Production deployment is READY on Vercel at commit `69c23c156f3c2ab725615e4ee089b735eaee00f8`. The hub and all six tools return server-rendered, indexable HTML with canonical URLs and structured data. The production sitemap lists all six tool routes and `/tools`; `robots.txt` allows public crawlers and disallows `/api/`, `/admin`, and `/r/`. The public hub exposes six browser-only tools; unfinished remote tools are not listed.
+- The exact indexable tool URLs are `/tools`, `/tools/website-launch-checklist`, `/tools/robots-txt-generator`, `/tools/meta-tag-generator`, `/tools/schema-markup-generator`, `/tools/llms-txt-generator`, and `/tools/json-formatter` (all under `https://readyforreal.dev`). The home page is also indexable. Release 1 did not change production price, Stripe, scan worker, report storage, or scan scoring.
+- A controlled production scan of owned `readyforreal.dev` completed with HTTP 200 and score 83. It reproduced the existing AI review failure: `contentReview` was incomplete, `paidAvailable=false`, and `checkoutAvailable=false`. No checkout was started and no payment was made. This is separate from Release 1 and remains a genuine sales blocker for that report.
+- AI root cause: the model prompt did not state the validator's enum values or string length limits; a single malformed finding caused all findings in the array to be rejected. PR #12 (`codex/ai-review-reliability`) adds OpenAI/Gemini structured outputs, exact prompt/schema alignment, sanitized diagnostics, one bounded repair call, and 8 AI/provider regression tests. It remains a draft and is not deployed; production $12 availability has therefore not been verified post-fix.
+- After the new provider tests, the full suite reports **189 passed, 6 blocked**. Five transport tests cannot bind a loopback listener (`listen EPERM 127.0.0.1`); one existing loopback fixture times out. The 18 focused AI, provider-output, and report tests passed; typecheck and production build passed.
+- Release 2 remains disabled pending staging. Existing Vercel configuration has no preview database, PageSpeed test key, Stripe test-mode values, or separate worker credentials. The runbook gives the exact settings. Manual action needed: use the existing PostgreSQL provider to create a database and restricted user with no production data, at no added charge; scope its `DATABASE_URL`, a new `RATE_LIMIT_SALT`, and a small `FREE_DAILY_BUDGET_USD` to Preview. If the provider cannot isolate this at no added charge, stop and decide whether to approve an isolated resource. Use a PageSpeed-restricted test key for Preview; use a Stripe sandbox key/price/webhook and controlled recipient for conversion tests. Do not copy production credentials. Leave `FREE_TOOLS_HTTP_ENABLED` and `FREE_TOOLS_SPEED_ENABLED` unset until these staging values and the security fixtures are verified.
+- Hosted validation, actual costs, distributed limits, Linux worker network isolation/axe-core execution, test-mode purchase/webhook replay, Search Console data and Leo aggregate feed remain unverified. No new service or paid subscription was provisioned.
