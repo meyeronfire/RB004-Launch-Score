@@ -115,14 +115,17 @@ export function AnalyticsConsent() {
   const pathname = usePathname() || "/";
   const [choice, setChoice] = useState<ConsentChoice | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
   const lastPath = useRef("");
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       setChoice(saved === "granted" || saved === "denied" ? saved : null);
+      setOpen(saved !== "granted" && saved !== "denied");
     } catch {
       setChoice(null);
+      setOpen(true);
     }
     setMounted(true);
   }, []);
@@ -150,38 +153,43 @@ export function AnalyticsConsent() {
       // The current page still applies this choice in memory.
     }
     setChoice(next);
+    setOpen(false);
   }
 
   if (!mounted) return null;
-  return choice === null ? (
-    <aside aria-label="Analytics preferences" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#111318] p-5 text-white shadow-2xl">
-      <h2 className="text-base font-semibold">Choose optional analytics</h2>
-      <p className="mt-2 text-xs leading-relaxed text-white/65">
-        PostHog and Microsoft Clarity help us improve Ready for Real. If enabled for this site, Plausible
-        also measures page views. These tools load only if you allow analytics; PostHog records page
-        views only, with automatic click capture and session replay disabled. You can
-        change your choice at any time.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => choose("denied")} className="rounded-full border border-white/25 px-4 py-2 text-xs text-white/80 hover:bg-white/10">
-          Essential only
+  return (
+    <>
+      {open ? (
+        <aside aria-label="Analytics preferences" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#111318] p-5 text-white shadow-2xl">
+          <h2 className="text-base font-semibold">Choose optional analytics</h2>
+          <p className="mt-2 text-xs leading-relaxed text-white/65">
+            PostHog and Microsoft Clarity help us improve Ready for Real. If enabled for this site, Plausible
+            also measures page views. These tools load only if you allow analytics; PostHog records page
+            views only, with automatic click capture and session replay disabled. You can change your choice
+            at any time.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => choose("denied")} className="rounded-full border border-white/25 px-4 py-2 text-xs text-white/80 hover:bg-white/10">
+              Essential only
+            </button>
+            <button type="button" onClick={() => choose("granted")} className="rounded-full bg-[#ff8a2a] px-4 py-2 text-xs font-semibold text-black hover:brightness-105">
+              Allow analytics
+            </button>
+            <a href="/privacy" className="self-center px-2 text-xs text-white/50 underline underline-offset-4">
+              Privacy details
+            </a>
+          </div>
+        </aside>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed bottom-3 left-3 z-[80] rounded-full border border-white/15 bg-[#111318]/90 px-3 py-1.5 text-[10px] text-white/55 backdrop-blur hover:text-white"
+          aria-label={`Analytics preference: ${choice === "granted" ? "allowed" : "denied"}. Change settings`}
+        >
+          Privacy settings
         </button>
-        <button type="button" onClick={() => choose("granted")} className="rounded-full bg-[#ff8a2a] px-4 py-2 text-xs font-semibold text-black hover:brightness-105">
-          Allow analytics
-        </button>
-        <a href="/privacy" className="self-center px-2 text-xs text-white/50 underline underline-offset-4">
-          Privacy details
-        </a>
-      </div>
-    </aside>
-  ) : (
-    <button
-      type="button"
-      onClick={() => choose(choice === "granted" ? "denied" : "granted")}
-      className="fixed bottom-3 left-3 z-[80] rounded-full border border-white/15 bg-[#111318]/90 px-3 py-1.5 text-[10px] text-white/55 backdrop-blur hover:text-white"
-      aria-label={`Analytics preference: ${choice === "granted" ? "allowed" : "denied"}. Change settings`}
-    >
-      Privacy settings
-    </button>
+      )}
+    </>
   );
 }
