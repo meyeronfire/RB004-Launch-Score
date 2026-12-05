@@ -3,8 +3,7 @@ import "@fontsource-variable/geist-mono";
 import "./globals.css";
 import type { Metadata } from "next";
 import { PRODUCT_NAME, SITE_URL } from "@/config/release";
-import { PlausibleScript } from "@/components/plausible";
-import { ClarityScript } from "@/components/clarity";
+import { AnalyticsConsent } from "@/components/analytics-consent";
 
 const organizationJsonLd = {
   "@context": "https://schema.org",
@@ -37,5 +36,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }} /><PlausibleScript /><ClarityScript /></body></html>;
+  return <html lang="en"><body>{children}<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c") }} /><AnalyticsConsent /></body></html>;
 }
