@@ -80,10 +80,11 @@ function startPostHog(pathname: string) {
 function updateClarityConsent(choice: ConsentChoice) {
   if (!window.clarity && choice === "denied") return;
   if (!window.clarity) {
-    const clarity = function (...args: unknown[]) {
-      (clarity.q = clarity.q || []).push(arguments);
-    } as Window["clarity"];
-    window.clarity = clarity;
+    const clarityFn = function (...args: unknown[]) {
+      const queued = clarityFn as typeof clarityFn & { q?: IArguments[] };
+      (queued.q = queued.q || []).push(arguments);
+    };
+    window.clarity = clarityFn as NonNullable<Window["clarity"]>;
   }
 
   window.clarity?.("consentv2", {
@@ -156,8 +157,9 @@ export function AnalyticsConsent() {
     <aside aria-label="Analytics preferences" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-xl rounded-2xl border border-white/15 bg-[#111318] p-5 text-white shadow-2xl">
       <h2 className="text-base font-semibold">Choose optional analytics</h2>
       <p className="mt-2 text-xs leading-relaxed text-white/65">
-        PostHog and Microsoft Clarity help us improve Ready for Real. If you allow analytics, we
-        collect page views only. Automatic click capture and session replay stay disabled. You can
+        PostHog and Microsoft Clarity help us improve Ready for Real. If enabled for this site, Plausible
+        also measures page views. These tools load only if you allow analytics; PostHog records page
+        views only, with automatic click capture and session replay disabled. You can
         change your choice at any time.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
