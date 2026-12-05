@@ -80,7 +80,7 @@ function startPostHog(pathname: string) {
 function updateClarityConsent(choice: ConsentChoice) {
   if (!window.clarity && choice === "denied") return;
   if (!window.clarity) {
-    const clarityFn = function (...args: unknown[]) {
+    const clarityFn = function (..._args: unknown[]) {
       const queued = clarityFn as typeof clarityFn & { q?: IArguments[] };
       (queued.q = queued.q || []).push(arguments);
     };
