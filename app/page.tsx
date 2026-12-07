@@ -13,6 +13,8 @@ import { ScrollReveal } from "@/components/scroll-reveal";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  title: "Ready for Real — Launch Readiness Check for AI-Built Apps",
+  description: "Run a free launch readiness check for your AI-built app. Review clarity, conversion, accessibility, and security signals before real users arrive.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "Ready for Real — Launch Readiness Check for AI-Built Apps",
@@ -41,11 +43,21 @@ const reportDetails = [
   { title: "AI crawler access", text: "See robots.txt policies and selected crawler reachability signals where the scan can verify them. Training preferences stay separate from access." },
 ];
 
+const homeFaqs = [
+  { question: "Why not just ask ChatGPT?", answer: `${PRODUCT_NAME} renders the live page, measures what it can, and checks the experience on desktop and mobile. The paid launch plan turns scan evidence into ordered fixes and a complete agent prompt.` },
+  { question: "What does the score mean?", answer: "It combines clarity, conversion, design, trust, technical, security, and SEO/AEO signals. Every score is based on findings we could verify; unavailable checks stay unknown." },
+  { question: "Do I need an account?", answer: "You get one free scan without an account. An email link can unlock up to two more free scans. The personalized launch plan and full agent brief are a separate one-time purchase for the URL you scanned." },
+  { question: "Can every page be checked?", answer: "The page must be publicly accessible. Private, sign-in protected, or blocked pages cannot be scanned." },
+  { question: `What do I get for $${PRICE_FIX_PROMPT_USD}?`, answer: "A personalized launch checklist, manual owner checks, the complete report with recommended fixes, page-copy options, and a full prompt for your coding agent. One payment also includes two fresh re-scans of that URL within seven days." },
+  { question: "Can I re-scan after fixing?", answer: "Yes. Your purchase includes two fresh checks of the same URL within seven days, so you can review your score and findings after applying fixes." },
+];
+
 export default async function Home({ searchParams }: PageProps<"/">) {
   const query = await searchParams;
   const rescanUrl = typeof query.url === "string" ? query.url : "";
   const exampleUpdated = exampleReport.scoringVersion === 3 && Object.keys(exampleReport.categoryScores ?? {}).length === 7;
   return <main className="landing-page">
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: homeFaqs.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }).replace(/</g, "\\u003c") }} />
     <ScrollReveal selectors=".editorial, .check-list li, .price-item, .faq-item, .example-block-link" />
     <div className="landing-stage">
       <ChromeRibbon className="chrome-ribbon--stage" />
@@ -56,7 +68,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <section className="wrap hero" aria-labelledby="hero-title">
         <div className="hero-content">
           <h1 id="hero-title">Is Your AI-Built App Ready for <em>Real Users?</em></h1>
-          <p className="hero-sub">Find what to fix before your users do.</p>
+          <p className="hero-sub">Ready for Real checks public pages for founders preparing AI-built apps and websites for real users. The free scan reviews evidence visible from a URL, including clarity, mobile behavior, security signals, and search metadata. Start by entering your public URL; private code and backend configuration still need an owner review.</p>
           <ScanForm initialUrl={rescanUrl} />
           <p className="microcopy">FREE · ABOUT 60 SECONDS · NO SIGNUP</p>
         </div>
