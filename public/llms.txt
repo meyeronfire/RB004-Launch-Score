@@ -4,10 +4,23 @@
 
 The free scan does not inspect private source code or backend configuration and is not a security certification or penetration test. A one-time paid upgrade offers a project-specific launch plan and coding-agent brief; see the live site for current pricing and terms.
 
+## What it is / Who it's for / Pricing / Limits
+Ready for Real checks public pages for founders preparing AI-built apps and websites for real users. The first public scan is free; a one-time paid launch plan and coding-agent brief are available, with current terms shown on the site. A public scan cannot inspect private source code or backend configuration and is not a security certification or penetration test.
+
 ## Public resources
-- [Home and free scan](https://readyforreal.dev/)
-- [Launch checklist](https://readyforreal.dev/checklists)
-- [Scan methodology](https://readyforreal.dev/methodology)
-- [Guides](https://readyforreal.dev/guides)
-- [Free tools](https://readyforreal.dev/tools)
-- [Sitemap](https://readyforreal.dev/sitemap.xml)
+- [Home and free scan](https://readyforreal.dev/) — Run a public launch-readiness scan and review evidence-backed page findings.
+- [Launch checklist](https://readyforreal.dev/checklists) — Work through owner checks for security, SEO, reliability, UX, and deployment.
+- [Scan methodology](https://readyforreal.dev/methodology) — Learn what the public scan observes and what remains unknown.
+- [Guides](https://readyforreal.dev/guides) — Browse practical launch and operations guides for AI-built applications.
+- [AI app security guide](https://readyforreal.dev/guides/ai-app-security) — Review visible security signals and owner-only controls.
+- [Lovable launch workflow](https://readyforreal.dev/for/lovable) — Follow an independent checklist for preparing a Lovable project for real users.
+- [AI app launch checklist](https://readyforreal.dev/ai-app-launch-checklist) — Review production checks for AI-built apps.
+- [Website launch readiness checker](https://readyforreal.dev/website-launch-readiness-checker) — Scan a public website and review its observable launch signals.
+- [Free tools](https://readyforreal.dev/tools) — Use browser-based utilities for common launch checks.
+- [Launch security scanner scope comparison](https://readyforreal.dev/compare/launch-security-scanners) — Compare the stated scope of public URL scanners, not private-code coverage.
+
+## Publisher
+Ready for Real is a product by [Regular Basis](https://regularbasis.studio/).
+
+## Sitemap
+[XML sitemap](https://readyforreal.dev/sitemap.xml)
