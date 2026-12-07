@@ -22,7 +22,7 @@ export function toolAnalyticsAllowed() {
   return navigator.doNotTrack !== "1" && !(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl;
 }
 
-export function track(event: "scan_started" | "scan_done" | "share_clicked" | "checkout_started" | "purchased" | "free_tool_started" | "free_tool_completed" | "landing_cta_clicked" | "tool_view" | "tool_started" | "tool_completed" | "tool_failed" | "tool_result_copied" | "tool_exported" | "related_tool_clicked" | "tool_cta_clicked" | "full_scan_started_from_tool" | "full_scan_completed_from_tool", props?: Record<string, string | number | boolean>) {
+export function track(event: "scan_started" | "scan_done" | "share_clicked" | "checkout_started" | "purchased" | "free_tool_started" | "free_tool_completed" | "free_tool_saved_clicked" | "free_tool_saved_imported" | "landing_cta_clicked" | "tool_view" | "tool_started" | "tool_completed" | "tool_failed" | "tool_result_copied" | "tool_exported" | "related_tool_clicked" | "tool_cta_clicked" | "full_scan_started_from_tool" | "full_scan_completed_from_tool", props?: Record<string, string | number | boolean>) {
   if (typeof window === "undefined") return;
   if ((event.startsWith("tool_") || event.endsWith("_from_tool") || event === "related_tool_clicked") && !toolAnalyticsAllowed()) return;
   try { window.plausible?.(event, props ? { props } : undefined); }

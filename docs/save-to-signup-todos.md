@@ -1,0 +1,4 @@
+# Save-to-signup import gaps
+
+- Ready for Real has no account signup or waitlist route in this repository. Tool Save actions stage the result in localStorage under rb_pending_save and route to the existing public scan entry with from=tool and tool=<slug>. There is no account importer here. TODO(matthias): add an authenticated import destination for { tool: string, version: 1, data: { input: object, result: string }, createdAt: string } before describing this action as an account save.
+- URTYPE has no account signup or waitlist in this repository. Its existing optional premium panel is not a free account flow and is not relabeled as one. TODO(matthias): decide whether account-backed saved result cards are in product scope, then add a real destination for { tool: "urtype-result", version: 1, data: { archetype: string, result: object }, createdAt: string }.
