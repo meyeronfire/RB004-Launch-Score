@@ -76,7 +76,7 @@ export function FeaturedOnFooter() {
             <a href={badge.href} target="_blank" rel={badge.rel === null ? undefined : badge.rel ?? "noopener"} aria-label={badge.ariaLabel}>
               {/* Official badge URLs must stay in the HTML for directory crawlers. next/image would rewrite src. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={badge.src} alt={badge.alt} width={badge.width} height={badge.height} />
+              <img src={badge.src} alt={badge.alt} width={badge.width} height={badge.height} loading="lazy" decoding="async" />
             </a>
           </li>
         ))}

@@ -18,6 +18,12 @@ function remember(slug: string) {
 function properties(tool: Tool) {
   return { tool_slug: tool.slug, category: tool.category, tier: tool.mode, entry_page: `/tools/${tool.slug}` };
 }
+function SaveCTA({ tool, data }: { tool: Tool; data: Record<string, unknown> }) {
+  return <a className="tool-link" href={`/?from=tool&tool=${encodeURIComponent(tool.slug)}`} onClick={() => {
+    try { localStorage.setItem("rb_pending_save", JSON.stringify({ tool: tool.slug, version: 1, data, createdAt: new Date().toISOString() })); } catch {}
+    track("free_tool_saved_clicked", { tool: tool.slug });
+  }}>Save this, free account</a>;
+}
 function Export({ value, filename, tool }: { value: string; filename: string; tool: Tool }) {
   const [message, setMessage] = useState("");
   return <div className="tool-actions">
@@ -56,7 +62,7 @@ function Checklist({ tool }: { tool: Tool }) {
       <input type="checkbox" checked={checked.includes(i)} onChange={event => update(event.target.checked ? [...checked, i] : checked.filter(x => x !== i))} />
       <span><strong>{title}</strong><br />{detail}</span>
     </label>)}
-    <div className="tool-actions"><button type="button" onClick={() => update([])}>Reset progress</button><button type="button" onClick={() => window.print()}>Print</button></div>
+    <div className="tool-actions"><button type="button" onClick={() => update([])}>Reset progress</button><button type="button" onClick={() => window.print()}>Print</button><SaveCTA tool={tool} data={{ checked, total: launchTasks.length }} /></div>
     <Export tool={tool} value={launchTasks.map(([title, detail], i) => `- [${checked.includes(i) ? "x" : " "}] ${title}: ${detail}`).join("\n")} filename="launch-checklist.md" />
   </section>;
 }
@@ -116,6 +122,7 @@ function Generator({ tool }: { tool: Tool }) {
       </>}
       <pre tabIndex={0}>{result}</pre>
       <Export tool={tool} value={result} filename={({ "robots-txt-generator": "robots.txt", "llms-txt-generator": "llms.txt", "json-formatter": "formatted.json" } as Record<string, string>)[tool.slug] ?? "metadata.html"} />
+      <SaveCTA tool={tool} data={{ input: values, groups, result: result.slice(0, 1800) }} />
     </section>}
   </form>;
 }

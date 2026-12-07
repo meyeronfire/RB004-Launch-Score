@@ -64,4 +64,6 @@ Review `/terms`, `/privacy`, and `/refund` before accepting public traffic or pa
 
 ## Optional analytics
 
-Set `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` for the site registered in Plausible and, if needed, `NEXT_PUBLIC_PLAUSIBLE_SRC` for your tracker URL. Client hooks emit `scan_started` after a job is accepted, `scan_done` when that originating tab observes completion, `share_clicked`, and `checkout_started`. A newly committed, unrefunded payment emits `purchased` from the signed webhook; replayed events do not. Tracking is best effort and never changes scan, payment, or report access behavior. No tracker loads when its domain is unset.
+Set `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` for the site registered in Plausible and, if needed, `NEXT_PUBLIC_PLAUSIBLE_SRC` for your tracker URL. Client hooks emit `scan_started` after a job is accepted, `scan_done` when that originating tab observes completion, `share_clicked`, and `checkout_started`. A newly committed, unrefunded payment emits `purchased` from the signed webhook; replayed events do not. Tracking is best effort and never changes scan, payment, or report access behavior. No tracker loads when its domain is unset.\n\n## IndexNow
+
+Set INDEXNOW_KEY in the deployment environment. Run `node scripts/indexnow.mjs --prepare`, then build and deploy the generated verification file at `/<INDEXNOW_KEY>.txt`. Once it is live, run `npm run indexnow`; pass `-- --all` to submit the full sitemap. For a changed-URL submission, set INDEXNOW_BASE_SHA to the last deployed commit. This command is manual and is not run in CI.
