@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { builderPages } from "@/lib/content/organic-content";
 import { builderLaunchNotes } from "@/lib/content/builder-launch-notes";
 import { TrackedScanLink } from "@/components/tracked-scan-link";
+import { RelatedLaunchLinks } from "@/components/related-launch-links";
+import { seoDescription } from "@/lib/seo/description";
 
 export function generateStaticParams() { return Object.keys(builderPages).map((builder) => ({ builder })); }
 
@@ -12,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ builder: 
   const item = builderPages[builder as keyof typeof builderPages];
   if (!item) notFound();
   const title = `${item.name} Launch Checklist for Real Users | Ready for Real`;
-  const description = `A practical ${item.name} app launch workflow covering production access, security, deployment, and page readiness.`;
+  const description = seoDescription(`A practical ${item.name} app launch workflow covering production access, security, deployment, and page readiness.`, "Use this free guide before your next public release.");
   return {
     title,
     description,
@@ -50,5 +52,6 @@ export default async function BuilderPage({ params }: { params: Promise<{ builde
     <p>After your deployment is public, scan its URL for page-level evidence such as metadata, mobile rendering, visible links, and response behavior. The scan cannot validate private backend code or certify security.</p>
     <p><TrackedScanLink source={`/for/${builder}`} /></p>
     <p><Link href="/checklists">Open the full launch checklist</Link> · <Link href="/methodology">Read scan methodology</Link></p>
+    <RelatedLaunchLinks matchingBuilder={builder} />
   </main>;
 }
