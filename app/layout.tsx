@@ -8,9 +8,13 @@ import { AnalyticsConsent } from "@/components/analytics-consent";
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": `${SITE_URL}/#org`,
   name: PRODUCT_NAME,
   url: SITE_URL,
+  logo: `${SITE_URL}/r4r-logo.jpg`,
   description: "Launch readiness reviews for publicly accessible AI-built apps and websites.",
+  founder: { "@type": "Person", name: "Matthias Meyer" },
+  parentOrganization: { "@type": "Organization", "@id": "https://regularbasis.studio/#org", name: "Regular Basis" },
   brand: { "@type": "Brand", name: "Regular Basis" },
 };
 
