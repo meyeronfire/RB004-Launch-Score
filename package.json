@@ -6,6 +6,7 @@
     "dev": "next dev --webpack --hostname 0.0.0.0",
     "worker": "tsx scripts/worker.ts",
     "build": "next build --webpack",
+    "seo:check": "node scripts/seo-check.mjs",
     "start": "next start --hostname 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

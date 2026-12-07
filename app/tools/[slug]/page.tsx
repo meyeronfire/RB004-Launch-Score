@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FreeTool } from "@/components/free-tool";
 import { SITE_URL } from "@/config/release";
 import { CATEGORY, publishedTools } from "@/lib/tools/registry";
+import { seoDescription } from "@/lib/seo/description";
 
 type Props = { params: Promise<{ slug: string }> };
 const getTool = (slug: string) => publishedTools().find(tool => tool.slug === slug);
@@ -15,11 +16,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!tool) notFound();
   const url = pathOf(tool.slug);
   const index = tool.indexable && process.env.VERCEL_ENV !== "preview";
+  const description = seoDescription(tool.description, "Use this free browser-based tool as part of your public launch review.");
   return {
-    title: tool.seoTitle, description: tool.description, alternates: { canonical: url },
+    title: tool.seoTitle, description, alternates: { canonical: url },
     robots: { index, follow: true },
-    openGraph: { title: tool.seoTitle, description: tool.description, url, type: "website", images: [image] },
-    twitter: { card: "summary_large_image", title: tool.seoTitle, description: tool.description, images: [image.url] },
+    openGraph: { title: tool.seoTitle, description, url, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title: tool.seoTitle, description, images: [image.url] },
   };
 }
 
